@@ -109,8 +109,7 @@ textarea{min-height:120px;margin-bottom:8px}
   <div>
    <h2>Jogadores <span class="mut" id="pCount"></span></h2>
    <form class="add" id="addF"><input id="newName" placeholder="Nome de quem chegou" autocomplete="off" aria-label="Nome"><select id="newLvl" aria-label="Nível"><option value="1">Nív 1</option><option value="2">Nív 2</option><option value="3" selected>Nív 3</option><option value="4">Nív 4</option><option value="5">Nív 5</option></select><button class="pri">Adicionar</button></form>
-   <p class="mut" id="sample"></p>
-   <ul class="pl" id="players"></ul>
+      <ul class="pl" id="players"></ul>
    <details><summary>Colar uma lista de nomes</summary>
     <textarea id="bulk" placeholder="Um nome por linha, na ordem de chegada. Para dar o nível, use: Maria; 4"></textarea>
     <button id="bulkAdd">Adicionar todos</button>
@@ -237,9 +236,8 @@ function render(){
 
  const on=S.players.filter(p=>p.on).length;
  $('pCount').textContent=`· ${on} presente${on===1?'':'s'}`;
- $('sample').textContent=S.sample?'Nomes de exemplo. Toque em Nova sessão para começar do zero.':'';
  const busy=playing();
- $('players').innerHTML=S.players.map((p,i)=>`<li class="${p.on?'':'off'}"><span class="n">${i+1}</span><span class="nm">${esc(p.name)}${busy.has(p.id)?' <span class="tag">· em quadra</span>':''}</span><select data-lvl="${p.id}" aria-label="Nível de ${esc(p.name)}">${[1,2,3,4,5].map(v=>`<option value="${v}"${(p.lvl||3)===v?' selected':''}>Nív ${v}</option>`).join('')}</select><span class="g" title="Jogos">${p.games}</span><button data-tog="${p.id}">${p.on?'Pausar':'Voltar'}</button><button data-del="${p.id}" aria-label="Remover ${esc(p.name)}">Remover</button></li>`).join('');
+ $('players').innerHTML=S.players.map((p,i)=>`<li class="${p.on?'':'off'}"><span class="n">${i+1}</span><span class="nm">${esc(p.name)}${busy.has(p.id)?' <span class="tag">· em quadra</span>':''}</span><select data-lvl="${p.id}" aria-label="Nível de ${esc(p.name)}">${[1,2,3,4,5].map(v=>`<option value="${v}"${(p.lvl||3)===v?' selected':''}>Nív ${v}</option>`).join('')}</select><span class="g" title="Jogos">${p.games}</span><button data-tog="${p.id}">${p.on?'Pausar':'Voltar'}</button><button data-del="${p.id}" aria-label="Remover ${esc(p.name)}">Remover</button></li>`).join('')||'<li style="display:block" class="mut">Ninguém na lista ainda. Digite o nome de quem chegar, na ordem de chegada.</li>';
 
  $('hist').innerHTML=S.games.slice().reverse().slice(0,40).map(g=>`<li style="grid-template-columns:minmax(0,1fr) auto"><span>${g.teams.map(t=>t.map(nm).join(' e ')).join(' <b>×</b> ')}</span><span class="tag">Q${g.court+1}</span></li>`).join('')||'<li style="display:block" class="mut">Nenhum jogo terminado ainda.</li>';
 }
@@ -306,7 +304,8 @@ setInterval(render,30000);
 function start(d){
  if(d&&d.players)S=d;
  else{try{const r=localStorage.getItem(KEY);if(r)S=JSON.parse(r)}catch(e){}}
- if(!S)S=sampleState();
+ if(S&&S.sample){const c=S.courts,sg=S.singles,bl=S.byLvl;S=blank();S.courts=c;S.singles=sg;S.byLvl=bl}
+ if(!S)S=blank();
  render();
 }
 window.claude?.hot?.snapshot?.(()=>S);
