@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rodízio de pickleball</title>
+<meta name="claude:search" content="Organizador de rodízio para quadras de pickleball. Você anota os jogadores na ordem de chegada, escolhe quantas quadras há, e a página monta as duplas, chama os próximos quando um jogo termina e equilibra quantos jogos cada um faz, variando parceiros e adversários. Parece uma lousa de fila de quadra, com quadras desenhadas e a fila de espera.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e8f1fa);--mut:light-dark(#4d6178,#9fb3c8);--sky:light-dark(#4fb3e8,#123a5c);--skyink:light-dark(#0b1d33,#e8f1fa);--line:light-dark(#d9e4ee,#1f3550);--card:light-dark(#f3f8fc,#10223a);--acc:#ff7a1a;--court:#2a78bd;--rim:#16406b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.05;margin:0}
+h2{font-size:24px;margin-bottom:12px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#1a0d00}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+input,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+.mut{color:var(--mut);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--sky);color:var(--skyink);padding:22px 0 20px}
+header h1{font-size:clamp(32px,6vw,48px)}
+header p{margin:6px 0 16px;max-width:62ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.step{display:flex;align-items:center;gap:6px;background:light-dark(#ffffffcc,#0b1726aa);border-radius:12px;padding:4px 6px 4px 12px;font-weight:600}
+.step button{width:44px;padding:0;border:0;font-size:22px}
+.step b{font:700 22px Outfit,sans-serif;min-width:1.4em;text-align:center}
+.tog{display:flex;align-items:center;gap:8px;font-weight:600;min-height:44px;background:light-dark(#ffffffcc,#0b1726aa);border-radius:12px;padding:0 12px;cursor:pointer}
+.tog input{width:22px;height:22px;min-height:0;accent-color:var(--acc)}
+</style>
+<header>
+ <div class="wrap">
+  <h1>Rodízio de pickleball</h1>
+  <p>Anote quem chega, na ordem. A cada troca (por exemplo, de 10 em 10 minutos) toque em <b>Nova rodada</b>: todas as quadras mudam juntas, todos jogam o mesmo tanto e as duplas não se repetem enquanto houver parceiro novo. Se uma quadra terminar antes, use o <b>Fim do jogo</b> dela.</p>
+  <div class="bar">
+   <div class="step">Quadras <button id="cMinus" aria-label="Menos uma quadra">−</button><b id="cN">2</b><button id="cPlus" aria-label="Mais uma quadra">+</button></div>
+   <label class="tog"><input type="checkbox" id="singles" checked> Simples quando sobrar 2</label>
+   <label class="tog"><input type="checkbox" id="byLvl"> Distribuir por nível</label>
+   <button class="pri" id="round">Nova rodada (troca todas)</button>
+   <button id="fill">Preencher quadras livres</button>
+   <button id="undo">Desfazer</button>
+  </div>
+ </div>
+</header>
+
+<style>
+.courts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:16px;padding:20px 0}
+.cc{background:var(--card);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.ch{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.ch h3{font-size:22px}
+.court{position:relative;background:var(--court);border:10px solid var(--rim);border-radius:6px;aspect-ratio:20/30;max-height:360px;display:grid;grid-template-rows:1fr 1fr;color:#fff}
+.court::before{content:"";position:absolute;left:0;right:0;top:34%;bottom:34%;border-top:2px solid #fff;border-bottom:2px solid #fff}
+.court::after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:2px solid #fff;-webkit-mask:linear-gradient(#000 0 34%,transparent 34% 66%,#000 66%);mask:linear-gradient(#000 0 34%,transparent 34% 66%,#000 66%)}
+.net{position:absolute;left:-14px;right:-14px;top:50%;height:6px;margin-top:-3px;background:#0b1726;z-index:2}
+.side{position:relative;z-index:3;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:center;padding:8px 4px}
+.side span{font:600 clamp(15px,4vw,18px)/1.15 Outfit,sans-serif;text-align:center;overflow-wrap:anywhere;padding:6px 4px;background:#0b1d33b3;border-radius:8px;margin:0 4px}
+.side.top{align-items:start;padding-top:14%}.side.bot{align-items:end;padding-bottom:14%}
+.free{position:absolute;inset:0;display:grid;place-items:center;z-index:3;font:600 20px Outfit,sans-serif}
+.free span{background:#0b1d33b3;padding:8px 14px;border-radius:10px}
+.cb{display:flex;gap:8px}.cb button{flex:1}
+.tag{font-size:13px;font-weight:600;color:var(--mut)}
+</style>
+<main class="wrap">
+ <section class="courts" id="courts" aria-label="Quadras"></section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;padding:8px 0 28px;border-top:2px solid var(--line);padding-top:24px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.q{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.q li{background:var(--card);border-radius:999px;padding:8px 14px;font-weight:600}
+.q li small{color:var(--mut);font-weight:500;margin-left:6px}
+.q li.nx{background:var(--acc);color:#1a0d00}.q li.nx small{color:#4a2600}
+.add{display:flex;gap:8px;margin-bottom:10px}.add input{flex:1}
+.pl{list-style:none;margin:0;padding:0}
+.pl select,.add select{font:600 15px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 6px}
+.add select{min-height:44px;border-width:2px}
+.pl li{display:grid;grid-template-columns:2em minmax(0,1fr) auto auto auto auto;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--line)}
+.pl li.off{opacity:.5}
+.pl .n{color:var(--mut);font-size:14px}.pl .nm{font-weight:600;overflow-wrap:anywhere}
+.pl .g{font:700 18px Outfit,sans-serif;text-align:right;padding-right:6px}
+.pl button{min-height:40px;padding:0 10px;font-size:13px;border-width:1px}
+details{margin-top:12px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+textarea{min-height:120px;margin-bottom:8px}
+</style>
+ <section class="two">
+  <div>
+   <h2>Próximos a jogar</h2>
+   <p class="mut" id="qInfo"></p>
+   <ul class="q" id="queue"></ul>
+   <h2 style="margin-top:28px">Jogos</h2>
+   <ol class="pl" id="hist" reversed></ol>
+  </div>
+  <div>
+   <h2>Jogadores <span class="mut" id="pCount"></span></h2>
+   <form class="add" id="addF"><input id="newName" placeholder="Nome de quem chegou" autocomplete="off" aria-label="Nome"><select id="newLvl" aria-label="Nível"><option value="1">Nív 1</option><option value="2">Nív 2</option><option value="3" selected>Nív 3</option><option value="4">Nív 4</option><option value="5">Nív 5</option></select><button class="pri">Adicionar</button></form>
+   <p class="mut" id="sample"></p>
+   <ul class="pl" id="players"></ul>
+   <details><summary>Colar uma lista de nomes</summary>
+    <textarea id="bulk" placeholder="Um nome por linha, na ordem de chegada. Para dar o nível, use: Maria; 4"></textarea>
+    <button id="bulkAdd">Adicionar todos</button>
+   </details>
+   <p style="margin-top:20px"><button id="reset">Nova sessão (apagar tudo)</button></p>
+  </div>
+ </section>
+</main>
+
+<style>
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:9}
+.toast.on{opacity:1}
+</style>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='rodizio-pickleball-v1';
+const SAMPLE=['Ana','Bruno','Carla','Diego','Elisa','Fábio','Gabi','Hugo','Iara','João'];
+
+let S, undoStack=[];
+
+const LV=[2,4,3,1,5,3,2,4,3,1];
+function blank(){return {players:[],courts:2,singles:true,byLvl:false,cur:{},games:[],pair:{},opp:{},seq:0,tick:0,sample:false}}
+function sampleState(){const s=blank();s.sample=true;SAMPLE.forEach((n,i)=>s.players.push(mk(s,n,LV[i])));return s}
+function mk(s,name,lvl){return {id:++s.seq,name,lvl:lvl||3,games:0,credit:0,order:s.seq,on:true,last:0}}
+
+const k=(a,b)=>a<b?a+'-'+b:b+'-'+a;
+const P=id=>S.players.find(p=>p.id===id);
+const prio=p=>p.games+p.credit;
+const playing=()=>new Set(Object.values(S.cur).flatMap(g=>g?g.teams.flat():[]));
+
+function waiting(){
+ const busy=playing();
+ return S.players.filter(p=>p.on&&!busy.has(p.id)).sort((a,b)=>prio(a)-prio(b)||a.last-b.last||a.order-b.order);
+}
+
+function pc(a,b){return S.pair[k(a,b)]||0}
+function oc(a,b){return S.opp[k(a,b)]||0}
+function courtCost(A,B){
+ let c=0;
+ for(const t of[A,B])if(t.length===2){const n=pc(t[0],t[1]);c+=n*10+n*n*5}
+ for(const a of A)for(const b of B){const n=oc(a,b);c+=n*3+n*n}
+ if(A.length===1)c+=((P(A[0]).sg||0)+(P(B[0]).sg||0))*12;
+ if(S.byLvl){
+  const L=id=>P(id)?.lvl||3,all=[...A,...B].map(L),avg=t=>t.reduce((s,id)=>s+L(id),0)/t.length;
+  c+=(Math.max(...all)-Math.min(...all))*8+Math.abs(avg(A)-avg(B))*6;
+ }
+ return c;
+}
+// monta todas as quadras livres de uma vez, procurando a melhor combinação
+function plan(free){
+ const w=waiting();
+ let d=Math.min(free,Math.floor(w.length/4));
+ const sg=(S.singles&&d<free&&w.length-4*d>=2)?1:0;
+ if(!d&&!sg)return[];
+ const ids=w.slice(0,4*d+2*sg).map(p=>p.id);
+ const shape=[];let i=0;
+ for(let c=0;c<d;c++){shape.push([[i,i+1],[i+2,i+3]]);i+=4}
+ if(sg)shape.push([[i],[i+1]]);
+ const team=[];shape.forEach((ct,c)=>ct.forEach((t,s)=>t.forEach(x=>team[x]=c*2+s)));
+ const cost=o=>shape.reduce((s,[A,B])=>s+courtCost(A.map(x=>o[x]),B.map(x=>o[x])),0);
+ const climb=o=>{
+  let cur=cost(o),better=true;
+  while(better){better=false;
+   for(let x=0;x<o.length;x++)for(let y=x+1;y<o.length;y++){
+    if(team[x]===team[y])continue;
+    [o[x],o[y]]=[o[y],o[x]];const c=cost(o);
+    if(c<cur-1e-9){cur=c;better=true}else[o[x],o[y]]=[o[y],o[x]];
+   }}
+  return cur;
+ };
+ let best=ids.slice(),bc=climb(best);
+ for(let r=0;r<80&&bc>0;r++){
+  const o=ids.slice();for(let x=o.length-1;x>0;x--){const y=Math.floor(Math.random()*(x+1));[o[x],o[y]]=[o[y],o[x]]}
+  const c=climb(o);if(c<bc-1e-9){bc=c;best=o}
+ }
+ return shape.map(([A,B])=>[A.map(x=>best[x]),B.map(x=>best[x])]);
+}
+function record(teams,d){
+ for(const t of teams)if(t.length===2)S.pair[k(t[0],t[1])]=(S.pair[k(t[0],t[1])]||0)+d;
+ for(const a of teams[0])for(const b of teams[1])S.opp[k(a,b)]=(S.opp[k(a,b)]||0)+d;
+}
+function fill(){
+ const free=[];for(let i=0;i<S.courts;i++)if(!S.cur[i])free.push(i);
+ const games=plan(free.length);
+ games.forEach((t,j)=>{S.cur[free[j]]={teams:t,start:Date.now()};record(t,1)});
+ return games.length;
+}
+function catchUp(p){
+ const others=S.players.filter(o=>o.on&&o!==p);
+ if(!others.length||!S.tick&&!Object.values(S.cur).some(Boolean))return;
+ const m=Math.min(...others.map(prio));
+ if(prio(p)<m)p.credit+=m-prio(p);
+ p.last=S.tick;
+}
+
+function push(){undoStack.push(JSON.stringify(S));if(undoStack.length>40)undoStack.shift()}
+function act(fn){push();fn();save();render()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+
+function mins(t){const m=Math.floor((Date.now()-t)/60000);return m<1?'agora':m+' min'}
+
+function render(){
+ $('cN').textContent=S.courts;$('singles').checked=S.singles;$('byLvl').checked=!!S.byLvl;
+ $('undo').disabled=!undoStack.length;
+ const nm=id=>esc(P(id)?.name??'?');
+ let h='';
+ for(let i=0;i<S.courts;i++){
+  const g=S.cur[i];
+  h+=`<article class="cc"><div class="ch"><h3>Quadra ${i+1}</h3><span class="tag">${g?(g.teams[0].length===1?'Simples · ':'Duplas · ')+mins(g.start):'Livre'}</span></div>
+  <div class="court"><div class="net"></div>${g?`<div class="side top">${g.teams[0].map(id=>`<span>${nm(id)}</span>`).join('')}</div><div class="side bot">${g.teams[1].map(id=>`<span>${nm(id)}</span>`).join('')}</div>`:`<div class="free"><span>Quadra livre</span></div>`}</div>
+  <div class="cb">${g?`<button class="pri" data-end="${i}">Fim do jogo</button><button data-cancel="${i}">Cancelar</button>`:`<button class="pri" data-call="${i}">Chamar próximos</button>`}</div></article>`;
+ }
+ $('courts').innerHTML=h;
+
+ const w=waiting();
+ const next=w.length>=4?4:(w.length>=2&&S.singles?2:0);
+ $('queue').innerHTML=w.map((p,i)=>`<li class="${i<next?'nx':''}">${esc(p.name)}<small>${p.games} jogo${p.games===1?'':'s'}</small></li>`).join('')||'<li>Ninguém esperando</li>';
+ $('qInfo').textContent=w.length?(next?`Os ${next} em laranja entram na próxima quadra que liberar.`:'Esperando mais gente para formar um jogo.'):'';
+
+ const on=S.players.filter(p=>p.on).length;
+ $('pCount').textContent=`· ${on} presente${on===1?'':'s'}`;
+ $('sample').textContent=S.sample?'Nomes de exemplo. Toque em Nova sessão para começar do zero.':'';
+ const busy=playing();
+ $('players').innerHTML=S.players.map((p,i)=>`<li class="${p.on?'':'off'}"><span class="n">${i+1}</span><span class="nm">${esc(p.name)}${busy.has(p.id)?' <span class="tag">· em quadra</span>':''}</span><select data-lvl="${p.id}" aria-label="Nível de ${esc(p.name)}">${[1,2,3,4,5].map(v=>`<option value="${v}"${(p.lvl||3)===v?' selected':''}>Nív ${v}</option>`).join('')}</select><span class="g" title="Jogos">${p.games}</span><button data-tog="${p.id}">${p.on?'Pausar':'Voltar'}</button><button data-del="${p.id}" aria-label="Remover ${esc(p.name)}">Remover</button></li>`).join('');
+
+ $('hist').innerHTML=S.games.slice().reverse().slice(0,40).map(g=>`<li style="grid-template-columns:minmax(0,1fr) auto"><span>${g.teams.map(t=>t.map(nm).join(' e ')).join(' <b>×</b> ')}</span><span class="tag">Q${g.court+1}</span></li>`).join('')||'<li style="display:block" class="mut">Nenhum jogo terminado ainda.</li>';
+}
+
+function addNames(list,def=3){
+ const items=list.map(s=>{const[n,l]=s.split(/[;,\t]/);return{n:(n||'').trim(),l:Math.min(5,Math.max(1,parseInt(l)||def))}}).filter(x=>x.n);
+ if(!items.length)return;
+ act(()=>{
+  if(S.sample){const c=S.courts,sg=S.singles,bl=S.byLvl;S=blank();S.courts=c;S.singles=sg;S.byLvl=bl}
+  items.forEach(x=>{const p=mk(S,x.n,x.l);S.players.push(p);catchUp(p)});
+ });
+ toast(items.length===1?`${items[0].n} entrou na fila`:`${items.length} jogadores adicionados`);
+}
+
+$('addF').addEventListener('submit',e=>{e.preventDefault();addNames([$('newName').value],+$('newLvl').value);$('newName').value='';$('newName').focus()});
+$('bulkAdd').addEventListener('click',()=>{addNames($('bulk').value.split('\n'));$('bulk').value=''});
+$('cPlus').addEventListener('click',()=>act(()=>{S.courts=Math.min(20,S.courts+1)}));
+$('cMinus').addEventListener('click',()=>{
+ if(S.courts<=1)return;
+ if(S.cur[S.courts-1]){toast(`A quadra ${S.courts} está com jogo em andamento`);return}
+ act(()=>{S.courts--});
+});
+$('singles').addEventListener('change',e=>act(()=>{S.singles=e.target.checked}));
+$('byLvl').addEventListener('change',e=>{act(()=>{S.byLvl=e.target.checked});toast(S.byLvl?'Quadras montadas com níveis parecidos':'Nível ignorado: vale a ordem da fila')});
+$('players').addEventListener('change',e=>{const id=e.target.dataset.lvl;if(id){const v=+e.target.value;act(()=>{P(+id).lvl=v})}});
+function endGame(i){
+ const g=S.cur[i];if(!g)return;
+ const one=g.teams[0].length===1;g.teams.flat().forEach(id=>{const p=P(id);if(p){p.games++;p.last=S.tick;if(one)p.sg=(p.sg||0)+1}});
+ S.games.push({court:i,teams:g.teams,start:g.start,end:Date.now()});
+ S.cur[i]=null;
+}
+$('round').addEventListener('click',()=>{
+ const any=Object.values(S.cur).some(Boolean);
+ act(()=>{if(any){S.tick++;for(let i=0;i<S.courts;i++)endGame(i)}fill()});
+ toast(any?'Rodada encerrada, novos jogos montados':'Primeira rodada montada');
+});
+$('fill').addEventListener('click',()=>{let n;act(()=>{n=fill()});if(!n){undoStack.pop();render();toast('Nenhuma quadra livre ou gente suficiente')}});
+$('undo').addEventListener('click',()=>{const s=undoStack.pop();if(s){S=JSON.parse(s);save();render();toast('Desfeito')}});
+
+let resetArm=0;
+$('reset').addEventListener('click',e=>{
+ if(Date.now()-resetArm<4000){act(()=>{const c=S.courts,sg=S.singles,bl=S.byLvl;S=blank();S.courts=c;S.singles=sg;S.byLvl=bl});e.target.textContent='Nova sessão (apagar tudo)';resetArm=0;toast('Sessão nova. Pode desfazer se foi sem querer.');return}
+ resetArm=Date.now();e.target.textContent='Toque de novo para apagar tudo';
+ setTimeout(()=>{e.target.textContent='Nova sessão (apagar tudo)'},4000);
+});
+
+$('courts').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.end!=null){const i=+b.dataset.end;act(()=>{
+  S.tick++;endGame(i);fill();
+ });}
+ else if(b.dataset.cancel!=null){const i=+b.dataset.cancel;act(()=>{record(S.cur[i].teams,-1);S.cur[i]=null})}
+ else if(b.dataset.call!=null){let n;act(()=>{n=fill()});if(!n){undoStack.pop();render();toast('Ainda não há gente suficiente esperando')}}
+});
+$('players').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.tog){const p=P(+b.dataset.tog);act(()=>{p.on=!p.on;if(p.on)catchUp(p)})}
+ if(b.dataset.del){const id=+b.dataset.del;
+  if(playing().has(id)){toast('Termine ou cancele o jogo dessa pessoa antes');return}
+  act(()=>{S.players=S.players.filter(p=>p.id!==id)})}
+});
+setInterval(render,30000);
+
+function start(d){
+ if(d&&d.players)S=d;
+ else{try{const r=localStorage.getItem(KEY);if(r)S=JSON.parse(r)}catch(e){}}
+ if(!S)S=sampleState();
+ render();
+}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??null);
+}
+</script>
+</body>
+</html>
