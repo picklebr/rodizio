@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Instalar o Rodízio no celular</title>
+<meta name="description" content="Como colocar o Rodízio de pickleball na tela inicial do celular, em Android e iPhone.">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#4fb3e8">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e8f1fa);--mut:light-dark(#4d6178,#9fb3c8);--sky:light-dark(#4fb3e8,#123a5c);--skyink:light-dark(#0b1d33,#e8f1fa);--card:light-dark(#f3f8fc,#10223a);--line:light-dark(#d9e4ee,#1f3550);--acc:#ff7a1a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif}
+h1,h2{font-family:Outfit,Inter,sans-serif;line-height:1.1;margin:0}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+header{background:var(--sky);color:var(--skyink);padding:22px 0}
+header .row{display:flex;gap:16px;align-items:center}
+header img{width:72px;height:72px;border-radius:18px;flex:none}
+header h1{font-size:clamp(28px,6vw,40px)}
+header p{margin:4px 0 0}
+a{color:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:12px;font:600 16px Inter,sans-serif;text-decoration:none;border:0;cursor:pointer;background:var(--acc);color:#1a0d00}
+.btn.sec{background:transparent;color:inherit;border:2px solid currentColor}
+main{padding:20px 0 40px}
+.yours{background:var(--card);border-radius:16px;padding:18px;border:3px solid var(--acc);margin-bottom:24px}
+.yours small{display:block;font-weight:600;color:var(--mut);margin-bottom:4px}
+section.g{border-bottom:1px solid var(--line);padding:18px 0}
+section.g h2{font-size:22px;margin-bottom:10px}
+ol{margin:0;padding-left:1.3em}ol li{margin:6px 0}
+.k{display:inline-block;font-weight:700;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.note{color:var(--mut);font-size:15px;margin-top:8px}
+#doInstall{display:none;margin-top:12px}
+details{margin-top:22px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap row">
+  <img src="icon-192.png" alt="">
+  <div><h1>Instalar o Rodízio</h1><p>Coloque o rodízio na tela inicial e abra com um toque, como um aplicativo. Não ocupa espaço e é grátis.</p></div>
+ </div>
+</header>
+<main class="wrap">
+ <div class="yours" id="yours"></div>
+
+ <details id="all"><summary>Ver as instruções para outros celulares</summary><div id="others"></div></details>
+
+ <p style="margin-top:28px"><a class="btn sec" href="./">Voltar para o rodízio</a></p>
+ <p class="note">Depois de instalado, as quadras e a fila ficam salvas no próprio celular. Se você apagar os dados do navegador, a sessão também é apagada.</p>
+</main>
+<script>
+{
+const G=[
+ {id:'samsung',t:'Android com navegador Samsung Internet',s:[
+  'Abra <b>picklebr.github.io/rodizio</b> no Samsung Internet.',
+  'Na barra de endereço, toque no ícone de <span class="k">baixar ↓</span> que aparece ao lado do endereço.',
+  'Toque em <span class="k">Instalar</span> (ou <span class="k">Adicionar</span>).',
+  'Pronto: o ícone do Rodízio aparece na tela de aplicativos.'],
+  n:'Se o ícone não aparecer, toque no menu <span class="k">☰</span> embaixo, depois em <span class="k">Adicionar página a</span> e escolha <span class="k">Tela inicial</span>.'},
+ {id:'chrome',t:'Android com Google Chrome',s:[
+  'Abra <b>picklebr.github.io/rodizio</b> no Chrome.',
+  'Toque nos três pontinhos <span class="k">⋮</span> no canto de cima, à direita.',
+  'Toque em <span class="k">Instalar app</span> ou em <span class="k">Adicionar à tela inicial</span>.',
+  'Confirme em <span class="k">Instalar</span>.'],
+  n:'Às vezes o Chrome já mostra um aviso embaixo da tela oferecendo para instalar. Pode tocar nele.'},
+ {id:'firefox',t:'Android com Firefox',s:[
+  'Abra <b>picklebr.github.io/rodizio</b> no Firefox.',
+  'Toque nos três pontinhos <span class="k">⋮</span>.',
+  'Toque em <span class="k">Instalar</span> ou em <span class="k">Adicionar à tela inicial</span>.',
+  'Confirme em <span class="k">Adicionar</span>.']},
+ {id:'safari',t:'iPhone ou iPad com Safari',s:[
+  'Abra <b>picklebr.github.io/rodizio</b> no Safari.',
+  'Toque no botão <span class="k">Compartilhar</span>, o quadrado com uma seta para cima, na barra de baixo.',
+  'Role a lista e toque em <span class="k">Adicionar à Tela de Início</span>.',
+  'Toque em <span class="k">Adicionar</span>, no canto de cima.'],
+  n:'Se não achar a opção, role a lista até o fim e toque em <span class="k">Editar Ações</span> para incluí-la.'},
+ {id:'ioschrome',t:'iPhone com Google Chrome',s:[
+  'Abra <b>picklebr.github.io/rodizio</b> no Chrome.',
+  'Toque no botão <span class="k">Compartilhar</span>, o quadrado com uma seta, ao lado do endereço.',
+  'Toque em <span class="k">Adicionar à Tela de Início</span>.',
+  'Toque em <span class="k">Adicionar</span>.'],
+  n:'Em iPhones mais antigos essa opção só existe no Safari. Nesse caso, abra o endereço no Safari.'},
+];
+const ua=navigator.userAgent;
+const ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const mine=ios?(/CriOS/.test(ua)?'ioschrome':'safari'):/SamsungBrowser/.test(ua)?'samsung':/Firefox/.test(ua)?'firefox':/Android/.test(ua)?'chrome':null;
+const card=(g,big)=>`<section class="g"${big?' style="border:0;padding:0"':''}><h2>${g.t}</h2><ol>${g.s.map(x=>`<li>${x}</li>`).join('')}</ol>${g.n?`<p class="note">${g.n}</p>`:''}</section>`;
+const yours=document.getElementById('yours');
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(standalone){
+ yours.innerHTML='<small>Tudo certo</small><h2>O Rodízio já está instalado neste celular.</h2>';
+}else if(mine){
+ const g=G.find(x=>x.id===mine);
+ yours.innerHTML='<small>Para o seu celular</small>'+card(g,true)+'<button class="btn" id="doInstall">Instalar agora</button>';
+}else{
+ yours.innerHTML='<small>Você está num computador</small><h2>Abra este endereço no celular</h2><p style="font:700 22px Outfit,sans-serif;margin:8px 0 0">picklebr.github.io/rodizio/instalar.html</p>';
+ document.getElementById('all').open=true;
+}
+document.getElementById('others').innerHTML=G.filter(g=>g.id!==mine).map(g=>card(g)).join('');
+let ev=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;const b=document.getElementById('doInstall');if(b)b.style.display='inline-flex'});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+document.addEventListener('click',async e=>{if(e.target.id!=='doInstall'||!ev)return;ev.prompt();await ev.userChoice;ev=null;e.target.style.display='none'});
+}
+</script>
+</body>
+</html>

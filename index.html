@@ -55,6 +55,7 @@ header p{margin:6px 0 16px;max-width:62ch}
    <button class="pri" id="round">Nova rodada (troca todas)</button>
    <button id="fill">Preencher quadras livres</button>
    <button id="undo">Desfazer</button>
+   <a id="inst" href="instalar.html" style="display:inline-flex;align-items:center;min-height:44px;padding:0 4px;font-weight:600;color:inherit">Instalar no celular</a>
   </div>
  </div>
 </header>
@@ -299,6 +300,12 @@ $('players').addEventListener('click',e=>{
   if(playing().has(id)){toast('Termine ou cancele o jogo dessa pessoa antes');return}
   act(()=>{S.players=S.players.filter(p=>p.id!==id)})}
 });
+
+let instEv=null;
+if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('inst').style.display='none';
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
+$('inst').addEventListener('click',async e=>{if(!instEv)return;e.preventDefault();instEv.prompt();await instEv.userChoice;instEv=null});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 setInterval(render,30000);
 
 function start(d){
